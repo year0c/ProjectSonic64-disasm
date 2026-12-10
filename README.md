@@ -7,6 +7,7 @@ Unofficial Project Sonic 64, built off of Project Sonic 1: Two-Eight and modifie
 
 # DISCLAIMER
 (Leftover from Project Sonic 1 Two-Eight)
+/n
 Any and all content presented in this repository is presented for informational and educational purposes only.
 Commercial usage is expressly prohibited. Sonic Retro claims no ownership of any code in these repositories.
 You assume any and all responsibility for using this content responsibly. Sonic Retro claims no responsibility or warranty.
