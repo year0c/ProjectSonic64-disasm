@@ -1,4 +1,4 @@
- AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 1 - 12/9/2026 23:46:3
+ AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 1 - 22/12/26 23:24:30
 
 
        1/       0 :                     ;  =========================================================================
@@ -61,7 +61,7 @@
 (1)    1/       0 :                     ; ===========================================================================
 (1)    2/       0 :                     ; ---------------------------------------------------------------------------
 (1)    3/       0 :                     ; Macros (assembler-specific)
- AS V1.42 Beta [Bld 313] - Source File sonic.asm(MacroSetup.asm) - Page 2 - 12/9/2026 23:46:3
+ AS V1.42 Beta [Bld 313] - Source File sonic.asm(MacroSetup.asm) - Page 2 - 22/12/26 23:24:30
 
 
 (1)    4/       0 :                     ; ---------------------------------------------------------------------------
@@ -128090,7 +128090,7 @@
     5295/   A6978 :                     EndOfRom:
     5296/   A6978 :                     
     5297/   A6978 :                     		END
- AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 3 - 12/9/2026 23:46:15
+ AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 3 - 22/12/26 23:24:31
 
 
   Symbol Table (* = unused):
@@ -134088,7 +134088,7 @@
 *v_snddriver_ram.v_sfx_fm4_track.DataPointer :             FFFFFFFFFFFFF254 C |
  v_limittop2 :     FFFFFFFFFFFFF72C C |  v_limittop1 :     FFFFFFFFFFFFF724 C |
  Demo_Levels :                 36B0 C |  Map_SBall_internal.f0 :      113C8 C |
- Map_Smash_internal.left_End : DD0F C | *ARCHITECTURE :     "AMD64-Windows" - |
+ Map_Smash_internal.left_End : DD0F C | *ARCHITECTURE :      "x86_64-Linux" - |
 *SMPS_SPECIAL_SFX_FM_TRACK_COUNT :                                        1 - |
  Ani_Geyser.blank :            FC62 C |  Anml_FromPrison.display :     9C6C C |
  palid_GHZ :                      4 C |  Cont_NoCountdown :            5192 C |
@@ -135041,7 +135041,7 @@
 *SMPS_RAM.v_sfx_fm3_track.StackPointer :                                22D - |
  Nem_SbzDoor1 :               36036 C |  BSYZ_FaceMain_Index :        1A594 C |
  SonicSS_ChkItems_SolidActionBlock.decrement_r :                      1CEF4 C |
-*TIME :                  "23:45:51" - |  Nem_SbzDoor2 :               360DE C |
+*TIME :                  "23:24:30" - |  Nem_SbzDoor2 :               360DE C |
 *SMPS_RAM.v_sfx_psg3_track.GoSubStack :                                 340 - |
  Smab_Main :                  106D2 C |
 *SMPS_RAM.v_music_fm3_track.StackPointer :                               DD - |
@@ -136656,7 +136656,7 @@
  Mus8D_FZ_Loop01 :            978E5 C |  Mus8D_FZ_Loop00 :            97934 C |
  Roll_ActIndex :               EACE C |  Ani_Ring :                    A99A C |
  status_xflip :                   1 - | *Mus87_Invincibility_Header : 96B50 C |
- Map_SEgg_internal.stand :    1AA98 C | *CONSTPI :     3.141592653589793116 - |
+ Map_SEgg_internal.stand :    1AA98 C | *CONSTPI :     3.141592653589793239 - |
 *v_snddriver_ram.v_spcsfx_fm4_track.Volume :               FFFFFFFFFFFFF349 C |
  v_trackbyte :     FFFFFFFFFFFFF7A9 - |  Tele_Data.type07 :           17934 C |
  Tele_Data.type06 :           17916 C |  SStom_Main.adjustParentSize : C46E C |
@@ -136702,7 +136702,7 @@
 *v_snddriver_ram.v_music_fm5_track.ModulationWait :        FFFFFFFFFFFFF148 C |
  FBlock_LZSmallDoor_Open.startOpen :                                  10F04 C |
  Map_Spring_internal.spg_LeftExt :                                     E77D C |
-*DATE :                 "12/9/2026" - |  Elec_Main :                  1715E C |
+*DATE :                  "22/12/26" - |  Elec_Main :                  1715E C |
  Ani_SpinConvey.still :       174A8 C |  SonPLC_Run11_End :           22CBD C |
  UpdateMusic.bgmfmloop :      9232E C |
  Fragmentate_8x2Floor_NoReset.setupFrag :                              8E7C C |
@@ -136795,7 +136795,7 @@
   12555 symbols
    1597 unused symbols
 
- AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 4 - 12/9/2026 23:46:15
+ AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 4 - 22/12/26 23:24:31
 
 
   Defined Macros:
@@ -136883,7 +136883,7 @@ zonewarning                           |
 
     157 macros
 
- AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 5 - 12/9/2026 23:46:15
+ AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 5 - 22/12/26 23:24:31
 
 
   Defined Structures/Unions:
@@ -137509,7 +137509,7 @@ SMPS_Track
  24          LoopCounters
  30          GoSubStack
 3 structures
- AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 6 - 12/9/2026 23:46:15
+ AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 6 - 22/12/26 23:24:31
 
 
   Defined Functions:
@@ -137531,7 +137531,7 @@ signedToString                        | max
 min                                   | roundFloatToInteger                  
 chkop                                 | notZ80                               
 
- AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 7 - 12/9/2026 23:46:15
+ AS V1.42 Beta [Bld 313] - Source File sonic.asm - Page 7 - 22/12/26 23:24:31
 
 
   Code Pages:
@@ -137541,7 +137541,7 @@ STANDARD (0 changed characters)
 
 1 code page
 
-24.26 seconds assembly time
+0.74 seconds assembly time
 
   73508 lines source file
  220406 lines incl. macro expansions
