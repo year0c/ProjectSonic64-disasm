@@ -207,7 +207,7 @@ CollectRing:
 		move.w	#bgm_ExtraLife,d0			; play extra life music
 
 	.playSound:
-		jmp	(QueueSound2).l				; play selected sound
+		jmp	(QueueSound1).l				; play selected sound
 ; End of function CollectRing
 
 

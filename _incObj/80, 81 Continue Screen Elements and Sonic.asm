@@ -176,7 +176,7 @@ CSon_Animate:	; Routine 4
 		clr.w	obInertia(a0)				; stop ground speed
 		subq.w	#8,obY(a0)				; shift Sonic up by a tile
 		move.b	#bgm_Fade,d0				; set fade-out music command
-		bsr.w	QueueSound2				; fade out music
+		bsr.w	QueueSound1				; fade out music
 ; ---------------------------------------------------------------------------
 
 CSon_RunRight:	; Routine 6

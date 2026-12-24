@@ -69,6 +69,10 @@ ZoneCount = 6
 	include	"_Variables.asm"
 
 ; ===========================================================================
+; Include sound driver macros and functions
+	include "Sound/Definitions.asm"
+
+; ===========================================================================
 ; Expressing sprite mappings and DPLCs in a portable and human-readable form
 SonicMappingsVer = 1
 SonicDplcVer = 1
@@ -423,7 +427,7 @@ GameInit:
 		jsr	(InitDMAQueue).l
 
 		bsr.w	VDPSetupGame				; initialize (proper) VDP registers
-		bsr.w	DACDriverLoad				; initialize Z80 DAC driver
+		jsr	(SndDrvInit).l				; initialize Z80 DAC driver
 		bsr.w	JoypadInit				; initialize controller ports
 		move.b	#id_Sega,(v_gamemode).w			; set first Game Mode to Sega Screen
 
@@ -688,9 +692,6 @@ VBlank:
 		move.w	VBlank_Index(pc,d0.w),d0		; load address to relevant VBlank routine
 		jsr	VBlank_Index(pc,d0.w)			; jump to VBlank routine and then return here
 
-VBlank_Music:
-		jsr	(UpdateMusic).l				; run sound driver to advance music
-
 VBlank_Exit:
 		addq.l	#1,(v_vblank_count).w			; increment VBlank counter
 		movem.l	(sp)+,d0-a6				; restore all backed-up registers
@@ -723,11 +724,11 @@ VBlank_Lag:
 		cmpi.b	#$80+id_Level,(v_gamemode).w		; is pre level sequence active?
 		beq.s	.isLevel				; if yes, branch
 		cmpi.b	#id_Level,(v_gamemode).w		; is game on a level?
-		bne.w	VBlank_Music				; if not, just update sound driver and resume operation
+		bne.w	VBlank_Exit				; if not, just update sound driver and resume operation
 
 .isLevel:
 		cmpi.b	#id_LZ,(v_zone).w			; is level LZ?
-		bne.w	VBlank_Music				; if not, just update sound driver and resume operation
+		bne.w	VBlank_Exit				; if not, just update sound driver and resume operation
 
 		; --- A lag frame has occurred while in Labyrinth Zone ---
 
@@ -755,7 +756,7 @@ VBlank_Lag:
 		move.w	(v_hblank_hreg).w,(a5)			; write HBlank trigger scan line for water palette swap to VDP
 		startZ80					; restart Z80
 
-		bra.w	VBlank_Music				; branch back to update sound driver and resume operation
+		bra.w	VBlank_Exit				; branch back to update sound driver and resume operation
 
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
@@ -773,6 +774,7 @@ VBlank_Sega:
 
 ; loc_C36: VBla_14:
 VBlank_SegaPCM:
+		bsr.w	ReadJoypads				; keep reading joypads as Sega PCM is playing
 		tst.w	(v_generictimer).w			; is generic timer set?
 		beq.w	.end					; if not, branch
 		subq.w	#1,(v_generictimer).w			; decrement generic timer
@@ -856,8 +858,7 @@ VBlank_Levels:
 		cmpi.b	#96,(v_hblank_line).w			; is LZ water surface within 96 pixels of the top of the screen?
 		bhs.s	VBlank_UpdateScreen			; if not, do screen updates now
 		move.b	#1,(f_doupdatesinhblank).w		; otherwise, we don't have enough time to do them now before HBlank hits, defer updates to then
-		addq.l	#4,sp					; skip return address (i.e. postpone updating the sound driver as well)
-		bra.w	VBlank_Exit				; go straight back to to the VBlank exit
+		rts
 
 ; ===========================================================================
 ; ---------------------------------------------------------------------------
@@ -1057,7 +1058,6 @@ HBlank:
 		clr.b	(f_doupdatesinhblank).w			; clear delayed updates flag
 		movem.l	d0-a6,-(sp)				; backup all registers except stack pointer (a7)
 		bsr.w	VBlank_UpdateScreen			; do all the screen updates that were skipped during VBlank now
-		jsr	(UpdateMusic).l				; update the sound driver
 		movem.l	(sp)+,d0-a6				; restore registers
 		rte						; return from horizontal interrupt and resume normal operation
 ; End of function HBlank
@@ -1222,34 +1222,8 @@ ClearScreen:
 ; End of function ClearScreen
 
 ; ===========================================================================
-; ---------------------------------------------------------------------------
-; Subroutine to load the DAC driver
-; ---------------------------------------------------------------------------
-
-; SoundDriverLoad: <-- old misnomer
-DACDriverLoad:
-		nop						; delay
-		stopZ80						; request Z80 stop on
-		deassertZ80Reset				; request Z80 reset off
-		lea	(DACDriver).l,a0			; load compressed DAC driver address as source
-		lea	(z80_ram).l,a1				; set Z80 RAM address as target
-		bsr.w	KosDec					; decompress the DAC driver into Z80 RAM
-		assertZ80Reset					; request Z80 reset on
-		nop						; delay (while the Z80 resets)
-		nop						; ''
-		nop						; ''
-		nop						; ''
-		deassertZ80Reset				; request Z80 reset off
-		startZ80					; request Z80 stop off
-		rts						; return
-; End of function DACDriverLoad
-
-; ===========================================================================
-; >>> Subroutines to queue sound commands to be executed by the sound driver during VBlank
-	; includes QueueSound1, QueueSound2, QueueSound3
-	; (formerly called PlaySound, PlaySound_Special, PlaySound_Unknown)
-	include	"_inc/Queue Sound Routines.asm"
-
+; >>> Audio subroutine helpers
+	include "Sound/Helper.asm"
 
 ; ===========================================================================
 ; >>> Subroutine to allow pausing the game
@@ -1812,7 +1786,7 @@ WaitForVBlank:
 GM_Sega:
 		; fading out from previous game mode
 		move.b	#bgm_Stop,d0				; set stop music command
-		bsr.w	QueueSound2				; stop music
+		bsr.w	QueueSound1				; stop music
 		bsr.w	ClearPLC				; stop any potential in-progress PLC
 		bsr.w	PaletteFadeOut				; fade-out previous game mode
 ; ---------------------------------------------------------------------------
@@ -1868,16 +1842,16 @@ Sega_WaitPal:		; while light scanning effect is active
 
 		; while "SEGA" sound is playing
 		move.b	#sfx_Sega,d0				; set "SEGA" sound
-		bsr.w	QueueSound2				; queue it
+		bsr.w	QueueSound1				; queue it
 		move.b	#id_VBlank_SegaPCM,(v_vblank_routine).w	; set VBlank routine to $14
 		bsr.w	WaitForVBlank				; wait for VBlank to play the sound (CPU is frozen here until sound finished playing)
 ; ---------------------------------------------------------------------------
 
 		; after sound has finished playing
-		move.w	#30,(v_generictimer).w			; wait 30 frames before automatic fade-out
+		move.w	#3*60,(v_generictimer).w		; wait 3 seconds before automatic fade-out
 
 Sega_WaitEnd:
-		move.b	#id_VBlank_Sega,(v_vblank_routine).w	; set VBlank routine to $02
+		move.b	#id_VBlank_SegaPCM,(v_vblank_routine).w	; set VBlank routine to $14 (avoid VBlank_StandardTransfers for playback quality)
 		bsr.w	WaitForVBlank				; wait for VBlank to finish
 		tst.w	(v_generictimer).w			; has post-chant timer expired?
 		beq.s	Sega_GotoTitle				; if yes, go to title screen
@@ -1886,6 +1860,10 @@ Sega_WaitEnd:
 ; ---------------------------------------------------------------------------
 
 Sega_GotoTitle:		; transition to title screen
+		move.b	#cmd_StopSega,d0			; set "stop SEGA sound" command
+		bsr.w	QueueSound1				; queue it
+		move.b	#id_VBlank_Sega,(v_vblank_routine).w	; set VBlank routine to $02
+		bsr.w	WaitForVBlank				; wait for VBlank to finish
 		move.b	#id_Title,(v_gamemode).w		; go to title screen
 		rts						; return to MainGameLoop
 ; End of function GM_Sega
@@ -1899,14 +1877,13 @@ Sega_GotoTitle:		; transition to title screen
 ; TitleScreen:
 GM_Title:		; fading out from previous game mode
 		move.b	#bgm_Stop,d0				; set stop music command
-		bsr.w	QueueSound2				; stop music
+		bsr.w	QueueSound1				; stop music
 		bsr.w	ClearPLC				; stop any potential in-progress PLC
 		bsr.w	PaletteFadeOut				; fade-out previous game mode
 ; ---------------------------------------------------------------------------
 
 		; screen setup and loading "SONIC TEAM PRESENTS" (STP) patterns
 		disable_ints					; disable ints while accessing the VDP
-		bsr.w	DACDriverLoad				; load Z80 driver
 		lea	(vdp_control_port).l,a6			; load VDP control port
 		move.w	#vreg_mode1|%000100,(a6)		; use 8-colour mode
 		move.w	#vreg_fgvram|(vram_fg>>10),(a6)		; set foreground nametable address
@@ -2020,7 +1997,7 @@ Tit_LoadText:
 		moveq	#palid_Title,d0				; load title screen palette...
 		bsr.w	PalLoad_Fade				; ...to fade-in buffer
 		move.b	#bgm_Title,d0				; set title screen music
-		bsr.w	QueueSound2				; play title screen music
+		bsr.w	QueueSound1				; play title screen music
 		move.b	#0,(f_debugmode).w			; disable debug mode (cheat remains active though)
 		move.w	#376,(v_generictimer).w			; run title screen for 376 frames (6 seconds plus some change)
 
@@ -2213,25 +2190,22 @@ LevSel_SelectionMade:
 		cmpi.w	#levsel_sndtest_row,d0			; have you selected item $14 (sound test)?
 		bne.s	LevSel_Level_SS				; if not, go to Level/SS subroutine
 		move.w	(v_levselsound).w,d0			; get currently selected sound test entry
-		addi.w	#$80,d0					; make it $80-based
-
-		; 9E/9F shortcuts with hidden Japanese Credits cheat
+		; 1E/1F shortcuts with hidden Japanese Credits cheat
 		tst.b	(f_creditscheat).w			; is hidden Japanese Credits cheat on?
-		beq.s	LevSel_NoCheat				; if not, branch
-		cmpi.w	#$9F,d0					; is sound $9F being played?
+		beq.s	.noCheat				; if not, branch
+		cmpi.w	#$1F,d0					; is sound $1F being played?
 		beq.s	LevSel_Ending				; if yes, go to Ending Sequence
-		cmpi.w	#$9E,d0					; is sound $9E being played?
+		cmpi.w	#$1E,d0					; is sound $1E being played?
 		beq.s	LevSel_Credits				; if yes, go to Credits
-LevSel_NoCheat:
-	if FixBugs=0
-		; This is a workaround for a bug (see PlaySoundID in the sound driver for more info)
-		cmpi.w	#bgm__Last+1,d0				; is sound $80-$93 being played?
-		blo.s	LevSel_PlaySnd				; if yes, branch
-		cmpi.w	#sfx__First,d0				; is sound $94-$9F being played?
-		blo.s	LevelSelect				; if yes, branch
-LevSel_PlaySnd:
-	endif
-		bsr.w	QueueSound2				; play selected sound
+	.noCheat:
+
+		; Play selected sound through correct QueueSound routine
+		lea	(QueueSound1).w,a1			; play music
+		cmpi.w	#bgm__End,d0				; is selected ID past music?
+		blo.s	.play					; if not, branch
+		subi.w	#bgm__Last,d0				; make SFX 0-based
+		lea	(QueueSound2).w,a1			; play SFX
+	.play:	jsr	(a1)					; play selected music or sound
 		bra.s	LevelSelect				; loop level select
 ; ===========================================================================
 
@@ -2244,7 +2218,7 @@ LevSel_Ending:
 LevSel_Credits:
 		move.b	#id_Credits,(v_gamemode).w		; set screen mode to $1C (Credits)
 		move.b	#bgm_Credits,d0				; set credits music
-		bsr.w	QueueSound2				; play it
+		bsr.w	QueueSound1				; play it
 		move.w	#0,(v_creditsnum).w			; start at the first credits page
 		rts
 ; ===========================================================================
@@ -2288,7 +2262,7 @@ PlayLevel:
 		move.l	#5000,(v_scorelife).w			; extra life is awarded at 50000 points
 	endif
 		move.b	#bgm_Fade,d0				; set music fade-out command
-		bsr.w	QueueSound2				; fade out music
+		bsr.w	QueueSound1				; fade out music
 		rts						; return to MainGameLoop to start level
 ; End of function GM_Title
 
@@ -2393,7 +2367,7 @@ GotoDemo_ChkLoop:
 
 		; start loading demo now
 		move.b	#bgm_Fade,d0				; set music fade-out command
-		bsr.w	QueueSound2				; fade out music
+		bsr.w	QueueSound1				; fade out music
 
 		move.w	(v_demonum).w,d0			; load demo number
 		andi.w	#7,d0					; limit to four demo entries
@@ -2492,13 +2466,13 @@ LevSel_SndTest:
 		beq.s	LevSel_Right				; if not, branch
 		subq.w	#1,d0					; subtract 1 from sound test
 		bhs.s	LevSel_Right				; is result still positive? if yes, branch
-		moveq	#sfx__Last-$80,d0 			; if sound test moves below 0, set to last entry (non-$80 based)
+		moveq	#sfx__Last,d0 				; if sound test moves below 0, set to last entry
 
 LevSel_Right:
 		btst	#bitR,d1				; is right pressed?
 		beq.s	LevSel_Refresh2				; if not, branch
 		addq.w	#1,d0					; add 1 to sound test
-		cmpi.w	#sfx__Last-$80+1,d0			; is result now past the last entry?
+		cmpi.w	#sfx__Last+1,d0				; is result now past the last entry?
 		blo.s	LevSel_Refresh2				; if not, branch
 		moveq	#0,d0					; if sound test moves above last entry, set to 0
 
@@ -2573,7 +2547,6 @@ LevSelTextLoad:
 LevSel_DrawSnd:
 		locVRAM	levsel_vram_sndtestnum			; write sound test number position to VRAM
 		move.w	(v_levselsound).w,d0			; get currently selected sound test number
-		addi.w	#$80,d0					; make sound ID to be drawn $80-based
 		move.b	d0,d2					; backup number
 		lsr.b	#4,d0					; move first digit to lower nybble
 		bsr.w	LevSel_ChgSnd				; draw 1st digit
@@ -2708,7 +2681,7 @@ GM_Level:	; fading out from previous game mode
 		tst.w	(f_demo).w				; is an ending sequence demo running?
 		bmi.s	Level_NoMusicFade			; if yes, don't fade out music
 		move.b	#bgm_Fade,d0				; queue music fade-out command
-		bsr.w	QueueSound2				; fade out music
+		bsr.w	QueueSound1				; fade out music
 
 Level_NoMusicFade:
 		bsr.w	ClearPLC				; clear any remaining PLC entries
@@ -3412,7 +3385,7 @@ SS_FinLoop_NoBrighten:
 		move.w	d0,(v_ringbonus).w			; set rings bonus
 
 		move.w	#bgm_GotThrough,d0			; play end-of-level music
-		jsr	(QueueSound2).l	 			; play it
+		jsr	(QueueSound1).l	 			; play it
 
 		clearRAM v_objspace				; clear object RAM
 
@@ -3579,7 +3552,7 @@ Cont_GotoLevel:
 GM_Ending:
 		; fading out from previous game mode
 		move.b	#bgm_Stop,d0				; set stop music command
-		bsr.w	QueueSound2				; stop music
+		bsr.w	QueueSound1				; stop music
 		bsr.w	PaletteFadeOut				; fade-out previous game mode
 ; ---------------------------------------------------------------------------
 
@@ -3710,7 +3683,7 @@ End_MainLoop:
 End_GoToCredits:
 		move.b	#id_Credits,(v_gamemode).w		; change game mode to credits
 		move.b	#bgm_Credits,d0				; play credits music
-		bsr.w	QueueSound2				; play it
+		bsr.w	QueueSound1				; play it
 		move.w	#0,(v_creditsnum).w			; set credits page number to 0 ("Sonic Team Staff")
 		rts						; return to MainGameLoop
 ; ===========================================================================
@@ -5286,7 +5259,7 @@ ObjPos_Null:	dc.b $FF, $FF, 0, 0, 0,	0
 
 ; ---------------------------------------------------------------------------
 
-SoundDriver:	include "s1.sounddriver.asm"
+		include "Sound/Flamedriver.asm"
 		even
 
 ; ---------------------------------------------------------------------------

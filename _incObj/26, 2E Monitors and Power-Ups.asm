@@ -300,8 +300,8 @@ Pow_ChkShoes:
 	.notunderwater:
 	endif
 
-		move.w	#bgm_Speedup,d0				; set music speed-up command
-		jmp	(QueueSound1).l				; play it
+		moveq	#8,d0					; speed up music
+		jmp	(Change_Music_Tempo).w			; change tempo
 ; ===========================================================================
 
 Pow_ChkShield:
@@ -311,7 +311,7 @@ Pow_ChkShield:
 		move.b	#1,(v_shield).w				; give Sonic a shield
 		move.b	#id_ShieldItem,(v_shieldobj).w		; load shield object ($38)
 		move.w	#sfx_Shield,d0				; set shield sound effect
-		jmp	(QueueSound1).l				; play it
+		jmp	(QueueSound2).l				; play it
 ; ===========================================================================
 
 Pow_ChkInvinc:
@@ -371,7 +371,7 @@ Pow_ChkRings:
 
 Pow_RingSound:
 		move.w	#sfx_Ring,d0				; set ring sound collection effect
-		jmp	(QueueSound1).l				; play it
+		jmp	(QueueSound2).l				; play it
 ; ===========================================================================
 
 Pow_ChkS:

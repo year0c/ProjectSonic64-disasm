@@ -859,6 +859,8 @@ BossSpikeball_LaunchSonic:
 
 ; loc_18FDC:
 .applyLaunch:
+        move.w	#sfx_Spring,d0
+		jsr	(QueueSound2).l				; play "spring" sound
 		bset	#status_in_air_bit,obStatus(a2)		; set Sonic to air state
 		bclr	#status_on_object_bit,obStatus(a2)	; clear Sonic's standing on object state
 		clr.b	jumping(a2)				; clear jump flag
@@ -867,8 +869,6 @@ BossSpikeball_LaunchSonic:
 		jsr	(Sonic_ChkRoll).l			; check roll, Sonic must be in a0 for this
 		movea.l	(sp)+,a0				; restore a0 and increment the stack
 		move.b	#2,obRoutine(a2)			; set Sonic's routine state to airbourne control
-		move.w	#sfx_Spring,d0
-		jsr	(QueueSound2).l				; play "spring" sound
 
 ; loc_19008:
 .noLaunch:
